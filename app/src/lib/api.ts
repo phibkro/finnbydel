@@ -20,6 +20,10 @@ export type LookupResult = {
   resolved?: string | null;
 };
 
+export type Bydel = { id: number; name: string; geometry?: Polygon | MultiPolygon };
+export type Municipality = { name: string; code: string };
+export type Coordinates = { lat: number; lon: number };
+
 export type City = { id: number; name: string };
 
 const API_BASE = (import.meta.env.PUBLIC_API_URL as string) ?? "https://finnbydel-api.phibkro.org";
@@ -38,6 +42,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   cities: () => call<City[]>("/api/cities"),
+  districts: (city: string, signal: AbortSignal) =>
+    call<Bydel[]>(`/api/cities/${encodeURIComponent(city)}/bydeler?geometry=1`, { signal }),
+  municipality: ({ lat, lon }: Coordinates, signal: AbortSignal) =>
+    call<{ municipality: Municipality | null }>(
+      `/api/municipality?${new URLSearchParams({ lat: String(lat), lon: String(lon) })}`,
+      { signal },
+    ),
   searchAddresses: (city: string, query: string) =>
     call<Suggestion[]>(
       `/api/cities/${encodeURIComponent(city)}/addresses?q=${encodeURIComponent(query)}`,

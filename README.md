@@ -4,8 +4,11 @@ Find which bydel (administrative borough) an address belongs to in
 Norwegian cities. Uses [Geonorge](https://geonorge.no) for address
 search and per-city open data for bydel polygons. The map follows the search
 from Norway to the selected city and then frames the matched bydel, with a
-marker at the selected address. Cities without bydel data show the address
-on the city map.
+marker at the selected address. The color map has a grayscale toggle. It shows
+all available bydel boundaries when you choose a city. Use **Norge** to zoom
+back out, or **Sett kartnål** to look up a Norwegian municipality at any point.
+Cities without bydel data still show address markers and support municipality
+lookup.
 
 Live: https://finnbydel.phibkro.org
 
@@ -59,7 +62,8 @@ public, read-only).
 | Method | Path                                    | Description |
 |---|---|---|
 | GET    | `/api/cities`                           | Cities with at least one seeded bydel polygon |
-| GET    | `/api/cities/:city/bydeler`             | List bydeler in a given city |
+| GET    | `/api/cities/:city/bydeler`             | List bydeler in a given city. Add `?geometry=1` for GeoJSON boundaries. |
+| GET    | `/api/municipality?lat=…&lon=…`         | Look up the Norwegian municipality at a point |
 | GET    | `/api/cities/:city/addresses?q=<query>` | Geonorge autocomplete proxy |
 | POST   | `/api/cities/:city/lookup`              | `{ lat, lon }` or `{ address }` → bydel match with GeoJSON geometry when found |
 
