@@ -83,6 +83,17 @@ bun run check
 bun run plan
 ```
 
+## Pull request previews
+
+The Workers Preview workflow builds same-repository pull requests and links
+the preview in the PR deployment and job summary. Sign in with Cloudflare Access. Each preview serves the Astro frontend and
+the PR's API on the same hostname. It uses `finnbydel-preview-db`, populated
+from the municipal open-data sources in `server/src/seed.ts`.
+
+The GitHub `preview` environment needs a `CLOUDFLARE_PREVIEW_API_TOKEN` secret
+with Workers Scripts Edit access and a `CLOUDFLARE_ACCOUNT_ID` variable.
+Production continues to use the root Alchemy deployment program.
+
 ## Production deployment
 
 Production changes require operator approval and a Cloudflare profile with
