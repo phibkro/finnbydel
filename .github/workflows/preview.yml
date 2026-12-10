@@ -47,8 +47,9 @@ jobs:
           set -euo pipefail
           : "${CLOUDFLARE_API_TOKEN:?Set the preview environment CLOUDFLARE_PREVIEW_API_TOKEN secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the preview environment CLOUDFLARE_ACCOUNT_ID variable}"
-          output=$(bunx --no-install wrangler preview --config wrangler.preview.jsonc \
-            --name "pr-$PR_NUMBER" --ignore-base-config --json)
-          url=$(jq -er '.preview.urls[0] // .deployment.urls[0]' <<< "$output")
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/finnbydel-preview.jsonl"
+          bunx --no-install wrangler preview --config wrangler.preview.jsonc \
+            --name "pr-$PR_NUMBER" --ignore-base-config --json
+          url=$(jq -ser 'map(select(.type == "preview")) | last | .preview_urls[0] // .deployment_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
           printf 'preview_url=%s\n' "$url" >> "$GITHUB_OUTPUT"
           printf '[Open Finnbydel preview](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
