@@ -37,3 +37,26 @@ export async function searchAddresses(
   const upperCity = city.toUpperCase();
   return json.adresser.filter((a) => a.kommunenavn === upperCity);
 }
+
+export async function municipalityAtPoint(lat: number, lon: number) {
+  const url = new URL("https://ws.geonorge.no/kommuneinfo/v1/punkt");
+  url.search = new URLSearchParams({
+    nord: String(lat),
+    ost: String(lon),
+    koordsys: "4326",
+    filtrer: "kommunenavn,kommunenummer",
+  }).toString();
+
+  const response = await fetch(url, {
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Kommuneinfo returned ${response.status}`);
+
+  const data = await response.json() as { kommunenavn?: unknown; kommunenummer?: unknown };
+  if (typeof data.kommunenavn !== "string" || typeof data.kommunenummer !== "string") {
+    throw new Error("Kommuneinfo returned an invalid municipality");
+  }
+  return { name: data.kommunenavn, code: data.kommunenummer };
+}
