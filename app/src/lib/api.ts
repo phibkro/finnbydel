@@ -2,6 +2,8 @@
 // Each function calls one route + returns the parsed JSON; on
 // non-2xx, throws an Error with the server-supplied message.
 
+import type { MultiPolygon, Polygon } from "geojson";
+
 export type Suggestion = {
   adressetekst: string;
   postnummer: string;
@@ -13,6 +15,7 @@ export type Suggestion = {
 export type LookupResult = {
   bydel: string | null;
   reason: "found" | "no_polygon_match" | "address_not_found";
+  geometry?: Polygon | MultiPolygon;
   coords?: { lat: number; lon: number };
   resolved?: string | null;
 };
