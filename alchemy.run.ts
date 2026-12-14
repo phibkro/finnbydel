@@ -50,7 +50,7 @@ export default Alchemy.Stack(
         PUBLIC_API_URL: "https://finnbydel-api.phibkro.org",
       },
       domain: "finnbydel.phibkro.org",
-      workersDev: false,
+      workersDev: { enabled: false, previewsEnabled: true },
       assets: {
         notFoundHandling: "404-page",
       },

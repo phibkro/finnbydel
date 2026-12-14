@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { getDb, schema } from "./db.ts";
 import { cityEnum } from "./lib/cities.ts";
-import { searchAddresses } from "./lib/geonorge.ts";
+import { municipalityAtPoint, searchAddresses } from "./lib/geonorge.ts";
 import { lookupBydel } from "./lib/lookup.ts";
 
 const { bydeler, cities: citiesTbl } = schema;
@@ -64,12 +64,40 @@ app.get("/api/cities/:city/bydeler", async (c) => {
 	)[0];
 	if (!city) return c.json([]);
 
+	const includeGeometry = c.req.query("geometry") === "1";
 	const result = await db
-		.select({ id: bydeler.id, name: bydeler.name })
+		.select({
+			id: bydeler.id,
+			name: bydeler.name,
+			...(includeGeometry ? { geometryJson: bydeler.geometryJson } : {}),
+		})
 		.from(bydeler)
 		.where(eq(bydeler.cityId, city.id))
 		.orderBy(bydeler.name);
-	return c.json(result);
+
+	return c.json(result.map(({ geometryJson, ...bydel }) => ({
+		...bydel,
+		...(geometryJson ? {
+			geometry: JSON.parse(geometryJson) as GeoJSON.Polygon | GeoJSON.MultiPolygon,
+		} : {}),
+	})));
+});
+
+const pointQuery = z.object({
+	lat: z.string().trim().min(1).transform(Number).pipe(z.number().min(-90).max(90)),
+	lon: z.string().trim().min(1).transform(Number).pipe(z.number().min(-180).max(180)),
+});
+
+app.get("/api/municipality", async (c) => {
+	const point = pointQuery.safeParse(c.req.query());
+	if (!point.success) return c.json({ error: "Ugyldige koordinater." }, 400);
+
+	try {
+		const municipality = await municipalityAtPoint(point.data.lat, point.data.lon);
+		return c.json({ municipality });
+	} catch {
+		return c.json({ error: "Kunne ikke slå opp kommunen hos Kartverket." }, 502);
+	}
 });
 
 // ── /api/cities/:city/addresses?q=… — Geonorge autocomplete proxy.
