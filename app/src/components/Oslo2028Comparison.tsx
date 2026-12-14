@@ -31,6 +31,7 @@ export default function Oslo2028Comparison({ address, currentDistrict }: Props) 
     let maps: LeafletMap[] = [];
     let disposed = false;
     let resize: ResizeObserver | undefined;
+    let removeSync: (() => void) | undefined;
     void import("leaflet").then((L) => {
       if (disposed || !today.current || !future.current) return;
       const center = lat !== undefined && lon !== undefined ? L.latLng(lat, lon) : L.latLng(59.927, 10.760);
@@ -44,14 +45,24 @@ export default function Oslo2028Comparison({ address, currentDistrict }: Props) 
       }
       const [left, right] = maps;
       if (!left || !right) return;
+      let syncing = false;
       const sync = (from: LeafletMap, to: LeafletMap) => {
+        if (syncing) return;
         const next = from.getCenter();
         if (to.getZoom() !== from.getZoom() || !to.getCenter().equals(next)) {
-          to.setView(next, from.getZoom(), { animate: false });
+          syncing = true;
+          try { to.setView(next, from.getZoom(), { animate: false }); }
+          finally { syncing = false; }
         }
       };
-      left.on("moveend", () => sync(left, right));
-      right.on("moveend", () => sync(right, left));
+      const moveLeft = () => sync(left, right);
+      const moveRight = () => sync(right, left);
+      left.on("moveend", moveLeft);
+      right.on("moveend", moveRight);
+      removeSync = () => {
+        left.off("moveend", moveLeft);
+        right.off("moveend", moveRight);
+      };
 
       for (const [index, item] of (current ?? []).entries()) {
         if (!item.geometry) continue;
@@ -87,7 +98,8 @@ export default function Oslo2028Comparison({ address, currentDistrict }: Props) 
     return () => {
       disposed = true;
       resize?.disconnect();
-      maps.forEach((map) => map.remove());
+      removeSync?.();
+      maps.forEach((map) => { map.stop(); map.remove(); });
       maps = [];
     };
   }, [lat, lon, current, currentDistrict, newDistrict?.code]);

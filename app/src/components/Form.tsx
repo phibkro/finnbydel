@@ -186,27 +186,28 @@ export default function Form({ cityName, className }: FormProps) {
           )}
         </div>
       </div>
-      {canCompare && (
-        <button
-          type="button"
-          aria-pressed={showComparison}
-          className="rounded border border-current/25 px-3 py-2"
-          onClick={() => setShowComparison((open) => !open)}
-        >
-          {showComparison ? "Tilbake til dagens kart" : "Sammenlign med Oslo 2028"}
-        </button>
-      )}
-      {canCompare && showComparison ? (
-        <Suspense fallback={<p role="status">Laster kart for Oslo 2028…</p>}>
-          <Oslo2028Comparison address={selected ?? undefined} currentDistrict={selected ? lookup?.bydel ?? undefined : undefined} />
-        </Suspense>
-      ) : <SearchMap
+      <SearchMap
         city={cityName}
         address={selected ?? undefined}
         district={selected && lookup?.bydel
           ? { name: lookup.bydel, geometry: lookup.geometry }
           : undefined}
-      />}
+      />
+      {canCompare && (
+        <button
+          type="button"
+          aria-expanded={showComparison}
+          className="rounded border border-current/25 px-3 py-2"
+          onClick={() => setShowComparison((open) => !open)}
+        >
+          {showComparison ? "Lukk sammenligningen" : "Sammenlign med Oslo 2028"}
+        </button>
+      )}
+      {canCompare && showComparison && (
+        <Suspense fallback={<p role="status">Laster kart for Oslo 2028…</p>}>
+          <Oslo2028Comparison address={selected ?? undefined} currentDistrict={selected ? lookup?.bydel ?? undefined : undefined} />
+        </Suspense>
+      )}
     </>
   );
 }
