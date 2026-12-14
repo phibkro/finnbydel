@@ -35,6 +35,7 @@ jobs:
         run: bun run --cwd app build
         env:
           PUBLIC_API_URL: ""
+          PUBLIC_OSLO_2028_PREVIEW: ${{ github.head_ref == 'oslo-2028' && '1' || '0' }}
 
       - name: Upload PR preview
         id: upload

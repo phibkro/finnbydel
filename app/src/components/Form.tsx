@@ -15,7 +15,7 @@
  * client-side (no SSR rehydration of fetched suggestions).
  */
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   ComboBox,
   Input,
@@ -29,6 +29,8 @@ import { api, type LookupResult, type Suggestion } from "@/lib/api";
 import type { SupportedCity } from "@/lib/cities";
 import SearchMap from "./SearchMap";
 
+const Oslo2028Comparison = lazy(() => import("./Oslo2028Comparison"));
+
 type Row = Suggestion & { id: string };
 type LookupState =
   | { status: "loading" }
@@ -41,6 +43,8 @@ interface FormProps {
 }
 
 export default function Form({ cityName, className }: FormProps) {
+  const [showComparison, setShowComparison] = useState(false);
+  const canCompare = cityName === "Oslo" && import.meta.env.PUBLIC_OSLO_2028_PREVIEW === "1";
   const [inputValue, setInputValue] = useState("");
   const [debouncedInput, setDebouncedInput] = useState("");
 
@@ -182,13 +186,27 @@ export default function Form({ cityName, className }: FormProps) {
           )}
         </div>
       </div>
-      <SearchMap
+      {canCompare && (
+        <button
+          type="button"
+          aria-pressed={showComparison}
+          className="rounded border border-current/25 px-3 py-2"
+          onClick={() => setShowComparison((open) => !open)}
+        >
+          {showComparison ? "Tilbake til dagens kart" : "Sammenlign med Oslo 2028"}
+        </button>
+      )}
+      {canCompare && showComparison ? (
+        <Suspense fallback={<p role="status">Laster kart for Oslo 2028…</p>}>
+          <Oslo2028Comparison address={selected ?? undefined} currentDistrict={selected ? lookup?.bydel ?? undefined : undefined} />
+        </Suspense>
+      ) : <SearchMap
         city={cityName}
         address={selected ?? undefined}
         district={selected && lookup?.bydel
           ? { name: lookup.bydel, geometry: lookup.geometry }
           : undefined}
-      />
+      />}
     </>
   );
 }
