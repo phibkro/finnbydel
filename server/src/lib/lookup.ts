@@ -10,15 +10,18 @@ type Db = ReturnType<typeof import("../db.ts").getDb>;
 
 // Bbox prefilter narrows ~10 candidates to ~1 (urban scale) using
 // the indexed (cityId, lat, lon) columns. Then exact PIP runs in
-// JS against the polygon GeoJSON. Returns the matching bydel name
-// or null if the point sits outside every seeded polygon for that
+// JS against the polygon GeoJSON. Returns the matching bydel name and
+// geometry, or null if the point sits outside every seeded polygon for that
 // city. `db` is passed in (Workers re-binds D1 per request).
 export async function lookupBydel(
 	db: Db,
 	cityName: string,
 	lat: number,
 	lon: number,
-): Promise<{ bydel: string | null; reason: "found" | "no_polygon_match" }> {
+): Promise<
+	| { bydel: string; reason: "found"; geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon }
+	| { bydel: null; reason: "no_polygon_match" }
+> {
 	const city = (
 		await db
 			.select({ id: cities.id })
@@ -45,15 +48,14 @@ export async function lookupBydel(
 		);
 
 	const pt = point([lon, lat]);
-	const match = candidates.find((b) =>
-		booleanPointInPolygon(
-			pt,
-			JSON.parse(b.geometryJson) as GeoJSON.Polygon | GeoJSON.MultiPolygon,
-		),
-	);
+	for (const candidate of candidates) {
+		const geometry = JSON.parse(candidate.geometryJson) as
+			| GeoJSON.Polygon
+			| GeoJSON.MultiPolygon;
+		if (booleanPointInPolygon(pt, geometry)) {
+			return { bydel: candidate.name, reason: "found", geometry };
+		}
+	}
 
-	return {
-		bydel: match?.name ?? null,
-		reason: match ? "found" : "no_polygon_match",
-	};
+	return { bydel: null, reason: "no_polygon_match" };
 }
